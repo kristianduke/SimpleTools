@@ -16,9 +16,9 @@ namespace SimpleTools.DiskUsage
 
         readonly DiskUsageModule module;
         readonly FlowLayoutPanel bar;
-        readonly Panel header, body, status;
-        readonly Label title, subtitle, statusLeft, statusRight;
-        readonly LinkLabel adminLink;
+        readonly Panel header, body;
+        readonly Label title, subtitle;
+        readonly StatusBar status;
         readonly UsageBar usage;
         readonly ProgressLine progress;
         readonly Card card;
@@ -35,6 +35,7 @@ namespace SimpleTools.DiskUsage
         ScanJob job, mainJob;
         HashSet<string> restoreExpanded;
         TimeSpan lastScanTime;
+        long driveUsed; // space in use on the drive being scanned, when the whole drive is scanned
 
         static int Px(float v) { return Theme.Px(v); }
 
@@ -106,13 +107,7 @@ namespace SimpleTools.DiskUsage
             card.Resize += delegate { InsetCard(); };
 
             // Status bar
-            status = new Panel { Dock = DockStyle.Bottom, Height = Px(32), Padding = new Padding(Px(16), 0, Px(16), 0) };
-            statusLeft = new Label { Dock = DockStyle.Left, AutoSize = true, TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false };
-            adminLink = new LinkLabel { Dock = DockStyle.Left, AutoSize = true, TextAlign = ContentAlignment.MiddleLeft, Visible = false,
-                                        Padding = new Padding(Px(12), 0, 0, 0), LinkBehavior = LinkBehavior.HoverUnderline };
-            statusRight = new Label { Dock = DockStyle.Right, AutoSize = true, TextAlign = ContentAlignment.MiddleRight, UseMnemonic = false };
-            status.Controls.AddRange(new Control[] { adminLink, statusLeft, statusRight });
-            status.Resize += delegate { LayoutStatus(); };
+            status = new StatusBar { Dock = DockStyle.Bottom, Height = Px(36) };
 
             Controls.Add(body);
             Controls.Add(progress);
@@ -160,16 +155,12 @@ namespace SimpleTools.DiskUsage
             title.Font = t.Title;
             title.ForeColor = t.Text;
             subtitle.Font = t.Font;
-            subtitle.ForeColor = statusLeft.ForeColor = statusRight.ForeColor = t.TextSecondary;
-            statusLeft.Font = statusRight.Font = adminLink.Font = t.Font;
-            adminLink.LinkColor = adminLink.ActiveLinkColor = t.AccentText;
-            adminLink.VisitedLinkColor = t.AccentText;
+            subtitle.ForeColor = t.TextSecondary;
             title.BackColor = subtitle.BackColor = t.Window;
             foreach (Control c in bar.Controls) { var b = c as FluentButton; if (b != null) b.Fit(); }
             foreach (Control c in startPage.Controls) c.ForeColor = t.Text;
             InsetCard();
             LayoutHeader();
-            LayoutStatus();
             InvalidateAll(this);
         }
 
@@ -188,18 +179,15 @@ namespace SimpleTools.DiskUsage
 
         void LayoutHeader()
         {
+            bool hasSubtitle = subtitle.Text.Length > 0 || usage.Visible;
+            subtitle.Visible = hasSubtitle;
+            header.Height = Px(hasSubtitle ? 76 : 52);
             int left = Px(20), right = header.Width - Px(20);
             int barW = usage.Visible ? Math.Min(Px(320), (right - left) / 3) : 0;
             int textRight = usage.Visible ? right - barW - Px(24) : right;
             title.Bounds = new Rectangle(left, Px(10), Math.Max(0, textRight - left), Px(32));
             subtitle.Bounds = new Rectangle(left + Px(1), Px(44), Math.Max(0, textRight - left), Px(22));
             usage.Bounds = new Rectangle(right - barW, Px(52), barW, Px(6));
-        }
-
-        void LayoutStatus()
-        {
-            // The labels size themselves; only keep long text from pushing the selection summary away.
-            statusLeft.MaximumSize = new Size(Math.Max(Px(100), status.Width - statusRight.Width - Px(60)), 0);
         }
 
         protected override void Dispose(bool disposing)
@@ -231,18 +219,6 @@ namespace SimpleTools.DiskUsage
             grid.Visible = false;
             startPage.SuspendLayout();
             while (startPage.Controls.Count > 0) startPage.Controls[0].Dispose();
-            Theme t = Theme.Current;
-            var heading = new Label
-            {
-                Text = "Choose what to analyse",
-                Font = t.Title,
-                ForeColor = t.Text,
-                AutoSize = false,
-                Size = new Size(Px(560), Px(36)),
-                Margin = new Padding(0, 0, 0, Px(12))
-            };
-            startPage.Controls.Add(heading);
-            startPage.SetFlowBreak(heading, true);
             foreach (DriveInfo drive in DriveInfo.GetDrives())
             {
                 try
@@ -256,7 +232,7 @@ namespace SimpleTools.DiskUsage
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
             }
-            if (startPage.Controls.Count > 1) startPage.SetFlowBreak(startPage.Controls[startPage.Controls.Count - 1], true);
+            if (startPage.Controls.Count > 0) startPage.SetFlowBreak(startPage.Controls[startPage.Controls.Count - 1], true);
             var folder = new FluentButton("Choose a folder...", "\uE838") { Primary = true, Margin = new Padding(0, Px(8), 0, 0) };
             folder.Fit();
             folder.Click += delegate { PickFolder(); };
@@ -264,10 +240,11 @@ namespace SimpleTools.DiskUsage
             startPage.ResumeLayout();
             startPage.Visible = true;
             title.Text = "Disk Usage";
-            subtitle.Text = "Find out what is taking up space. Scanning reads folder listings only, never file contents.";
+            subtitle.Text = "";
             usage.Visible = false;
             LayoutHeader();
-            SetStatus("Ready", "");
+            status.Progress = -1;
+            status.Set("", "", "", "");
             UpdateCommands();
         }
 
@@ -302,6 +279,12 @@ namespace SimpleTools.DiskUsage
             grid.Root = root;
             grid.Focus();
             lastScanTime = TimeSpan.Zero;
+            driveUsed = 0;
+            if (path.Length <= 3)
+            {
+                try { var drive = new DriveInfo(path); driveUsed = drive.TotalSize - drive.TotalFreeSpace; }
+                catch (Exception) { }
+            }
             RunJob(new[] { root });
             mainJob = job;
             UpdateHeader();
@@ -317,6 +300,7 @@ namespace SimpleTools.DiskUsage
             };
             started.Start(nodes);
             progress.Visible = true;
+            status.Progress = double.NaN;
             timer.Start();
             UpdateCommands();
             Tick();
@@ -328,6 +312,7 @@ namespace SimpleTools.DiskUsage
             job = null;
             timer.Stop();
             progress.Visible = false;
+            status.Progress = -1;
         }
 
         void JobFinished(ScanJob finished)
@@ -336,6 +321,7 @@ namespace SimpleTools.DiskUsage
             job = null;
             timer.Stop();
             progress.Visible = false;
+            status.Progress = -1;
             if (root == null) return;
             if (finished == mainJob) lastScanTime = DateTime.Now - finished.Started;
             Tree.Aggregate(root);
@@ -489,8 +475,8 @@ namespace SimpleTools.DiskUsage
                     string label = drive.VolumeLabel.Length > 0 ? drive.VolumeLabel : "Local Disk";
                     title.Text = label + " (" + path.TrimEnd('\\') + ")";
                     long used = drive.TotalSize - drive.TotalFreeSpace;
-                    subtitle.Text = Format.Size(used, u) + " used of " + Format.Size(drive.TotalSize, u) + "  \u00B7  " +
-                                    Format.Size(drive.TotalFreeSpace, u) + " free  \u00B7  " + drive.DriveFormat;
+                    subtitle.Text = Format.Size(used, u) + " used of " + Format.Size(drive.TotalSize, u) + Format.Sep +
+                                    Format.Size(drive.TotalFreeSpace, u) + " free" + Format.Sep + drive.DriveFormat;
                     usage.Fraction = drive.TotalSize > 0 ? (double)used / drive.TotalSize : 0;
                     usage.Visible = true;
                 }
@@ -499,7 +485,7 @@ namespace SimpleTools.DiskUsage
             else
             {
                 title.Text = Path.GetFileName(path);
-                subtitle.Text = path + "  \u00B7  " + Format.Size(root.Size, u) + " in " + Format.Count(root.Files) + " files";
+                subtitle.Text = path + Format.Sep + Format.Size(root.Size, u) + " in " + Format.Count(root.Files) + " files";
             }
             LayoutHeader();
         }
@@ -511,31 +497,27 @@ namespace SimpleTools.DiskUsage
             if (running != null)
             {
                 double secs = (DateTime.Now - running.Started).TotalSeconds;
-                left = "Scanning\u2026  " + Format.Count(root.Files) + " files  \u00B7  " + Format.Count(root.Folders) + " folders  \u00B7  " +
-                       Format.Size(root.Size, SizeUnit.Auto) + "  \u00B7  " + secs.ToString("0") + " s";
+                left = Format.Count(root.Files) + " files" + Format.Sep + Format.Count(root.Folders) + " folders" + Format.Sep +
+                       Format.Size(root.Size, SizeUnit.Auto) + Format.Sep + secs.ToString("0") + " s";
+                // A whole drive is done when the space found reaches the space in use; otherwise the end is unknown.
+                if (running == mainJob && driveUsed > 0)
+                {
+                    double done = Math.Min(0.99, (double)root.Alloc / driveUsed);
+                    status.Progress = done;
+                    left = (done * 100).ToString("0") + "%" + Format.Sep + left;
+                }
+                else status.Progress = double.NaN;
             }
             else
             {
-                left = Format.Count(root.Files) + " files  \u00B7  " + Format.Count(root.Folders) + " folders";
-                if (lastScanTime > TimeSpan.Zero) left += "  \u00B7  scanned in " + lastScanTime.TotalSeconds.ToString("0.0") + " s";
-                if (root.Incomplete) left += "  \u00B7  stopped before the end";
+                left = Format.Count(root.Files) + " files" + Format.Sep + Format.Count(root.Folders) + " folders";
+                if (lastScanTime > TimeSpan.Zero) left += Format.Sep + "scanned in " + lastScanTime.TotalSeconds.ToString("0.0") + " s";
+                if (root.Incomplete) left += Format.Sep + "stopped early";
             }
             long errors = root.Errors;
-            adminLink.Visible = errors > 0;
-            if (errors > 0)
-            {
-                string text = Format.Count(errors) + (errors == 1 ? " folder" : " folders") + " could not be read";
-                adminLink.Text = Elevated ? text : text + ". Restart as administrator";
-                adminLink.LinkArea = Elevated ? new LinkArea(0, 0) : new LinkArea(text.Length + 2, adminLink.Text.Length - text.Length - 2);
-            }
-            SetStatus(left, SelectionSummary());
-        }
-
-        void SetStatus(string left, string right)
-        {
-            statusLeft.Text = left;
-            statusRight.Text = right;
-            LayoutStatus();
+            string note = errors > 0 ? Format.Sep.TrimStart() + Format.Count(errors) + (errors == 1 ? " folder" : " folders") + " could not be read" : "";
+            string link = errors > 0 && !Elevated ? "Restart as administrator" : "";
+            status.Set(left, note, link, SelectionSummary());
         }
 
         string SelectionSummary()
@@ -546,7 +528,7 @@ namespace SimpleTools.DiskUsage
             var set = new HashSet<Node>(sel);
             long total = sel.Where(n => { for (Node p = n.Parent; p != null; p = p.Parent) if (set.Contains(p)) return false; return true; })
                             .Sum(n => n.Size);
-            return (sel.Count == 1 ? sel[0].Name : sel.Count + " items selected") + "  \u00B7  " + Format.Size(total, grid.Unit);
+            return (sel.Count == 1 ? sel[0].Name : sel.Count + " items selected") + Format.Sep + Format.Size(total, grid.Unit);
         }
     }
 }

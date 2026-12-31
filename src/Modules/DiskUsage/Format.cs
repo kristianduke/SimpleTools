@@ -16,6 +16,9 @@ namespace SimpleTools.DiskUsage
 
     static class Format
     {
+        /// <summary>Between the parts of a status line or subtitle.</summary>
+        public const string Sep = "   |   ";
+
         static readonly string[] Names = { "", "bytes", "KB", "MB", "GB", "TB" };
 
         public static string Size(long bytes, SizeUnit unit)

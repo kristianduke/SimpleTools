@@ -367,6 +367,8 @@ namespace SimpleTools.DiskUsage
 
         const TextFormatFlags CellFlags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
             TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+        // Measured without EndEllipsis, which would measure the shortened text.
+        const TextFormatFlags MeasureFlags = CellFlags & ~TextFormatFlags.EndEllipsis;
 
         void PaintHeader(Graphics g, Theme t)
         {
@@ -384,7 +386,7 @@ namespace SimpleTools.DiskUsage
                     CellFlags | (c.Right ? TextFormatFlags.Right : TextFormatFlags.Left));
                 if (sorted)
                 {
-                    int w = TextRenderer.MeasureText(g, c.Title, t.Font, Size.Empty, CellFlags).Width;
+                    int w = TextRenderer.MeasureText(g, c.Title, t.Font, Size.Empty, MeasureFlags).Width;
                     int gx = c.Right ? text.Right + Px(2) : Math.Min(text.X + w + Px(4), r.Right - glyphW);
                     t.Glyph(g, sortDescending ? "\uE70D" : "\uE70E", new Rectangle(gx, 0, glyphW, HeaderH), t.TextSecondary, t.SmallIcons);
                 }
@@ -454,8 +456,8 @@ namespace SimpleTools.DiskUsage
             string note = n.Error ? "Access denied" : n.Kind == NodeKind.Link ? "Link" : null;
             Font font = n.Kind == NodeKind.Root ? t.Semibold : t.Font;
             if (note == null) { TextRenderer.DrawText(g, name, font, text, color, CellFlags); return; }
-            int noteW = TextRenderer.MeasureText(g, note, t.Small, Size.Empty, CellFlags).Width + Px(12);
-            int nameW = Math.Min(TextRenderer.MeasureText(g, name, font, Size.Empty, CellFlags).Width, Math.Max(0, text.Width - noteW));
+            int noteW = TextRenderer.MeasureText(g, note, t.Small, Size.Empty, MeasureFlags).Width + Px(12);
+            int nameW = Math.Min(TextRenderer.MeasureText(g, name, font, Size.Empty, MeasureFlags).Width, Math.Max(0, text.Width - noteW));
             TextRenderer.DrawText(g, name, font, new Rectangle(text.X, text.Y, nameW, text.Height), color, CellFlags);
             var badge = new Rectangle(text.X + nameW + Px(8), text.Y, Math.Max(0, Math.Min(noteW - Px(8), text.Right - text.X - nameW - Px(8))), text.Height);
             TextRenderer.DrawText(g, note, t.Small, badge, n.Error ? t.Danger : t.TextTertiary, CellFlags);

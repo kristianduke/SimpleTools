@@ -18,7 +18,7 @@ namespace SimpleTools.DiskUsage
         {
             timer.Tick += delegate { Tick(); };
             grid.FileLoader = LoadFiles;
-            grid.SelectionChanged += delegate { UpdateCommands(); statusRight.Text = SelectionSummary(); LayoutStatus(); };
+            grid.SelectionChanged += delegate { UpdateCommands(); status.SetRight(SelectionSummary()); };
             grid.Activated += n => ShellOps.Open(this, n.FullPath);
             grid.MenuRequested += ShowContextMenu;
             grid.RenameCommitted += RenameNode;
@@ -41,7 +41,7 @@ namespace SimpleTools.DiskUsage
                 Basis b = (Basis)i;
                 basisButtons[i].Click += delegate { SetBasis(b); };
             }
-            adminLink.LinkClicked += delegate { if (!Elevated) module.RestartElevated(root == null ? null : root.FullPath); };
+            status.LinkClicked += delegate { if (!Elevated) module.RestartElevated(root == null ? null : root.FullPath); };
         }
 
         void UpdateCommands()

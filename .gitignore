@@ -1,0 +1,7 @@
+# Build output
+SimpleTools.exe
+SimpleTools.exe.old
+SimpleTools.exe.new
+dist/
+# Local copy of Inno Setup (install it with winget instead)
+tools/

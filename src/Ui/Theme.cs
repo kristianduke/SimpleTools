@@ -346,7 +346,7 @@ namespace SimpleTools.Ui
         {
             TextRenderer.DrawText(g, glyph, font ?? Icons, r, color,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding |
-                TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.PreserveGraphicsTranslateTransform);
         }
 
         // ---- Menus ----

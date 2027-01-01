@@ -137,7 +137,7 @@ namespace SimpleTools
             int icon = Theme.Win11 ? Px(14) : Px(18);
             t.Glyph(g, item.Glyph, new Rectangle(r.X + icon, r.Y, Px(20), r.Height), t.Text, t.NavIcons);
             Rectangle text = Rectangle.FromLTRB(r.X + icon + Px(34), r.Y, r.Right - Px(8), r.Bottom);
-            TextRenderer.DrawText(g, item.Text, t.Body, text, t.Text,
+            TextRenderer.DrawText(g, item.Text, t.Body, text, t.Text, TextFormatFlags.PreserveGraphicsTranslateTransform |
                 TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
             if ((e.State & DrawItemState.Focus) != 0 && (e.State & DrawItemState.NoFocusRect) == 0 && nav.Focused && nav.KeyboardCues)
                 t.FocusRing(g, r, t.SmallRadius + 1);
@@ -361,11 +361,11 @@ namespace SimpleTools
         protected override void OnDrawItem(DrawItemEventArgs e)
         {
             if (e.Bounds.Width <= 0 || e.Bounds.Height <= 0) return;
-            using (var image = new Bitmap(e.Bounds.Width, e.Bounds.Height, e.Graphics))
+            // Not a Bitmap: text drawn on one loses its smoothing.
+            using (BufferedGraphics buffer = BufferedGraphicsManager.Current.Allocate(e.Graphics, e.Bounds))
             {
-                using (Graphics g = Graphics.FromImage(image))
-                    base.OnDrawItem(new DrawItemEventArgs(g, e.Font, new Rectangle(Point.Empty, e.Bounds.Size), e.Index, e.State));
-                e.Graphics.DrawImageUnscaled(image, e.Bounds.Location);
+                base.OnDrawItem(new DrawItemEventArgs(buffer.Graphics, e.Font, e.Bounds, e.Index, e.State));
+                buffer.Render();
             }
         }
 

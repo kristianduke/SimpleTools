@@ -1,5 +1,7 @@
 # Simple Tools
 
+![Speed Test](docs/screenshots/speed-test.png)
+
 A small tray app that hosts tools ("modules"):
 
 - **Task Manager** (Ctrl+Alt+T) lists only apps with open windows.
@@ -19,6 +21,18 @@ A small tray app that hosts tools ("modules"):
 - To try things without touching your own settings: `SimpleTools.exe --data some\folder`
 - The settings window, Disk Usage and Speed Test share the styling in `src/Ui`. It follows the Windows version unless
   Settings > General > Window style says otherwise. To preview a look without changing settings, set `SIMPLETOOLS_STYLE=win10` or `win11` and `SIMPLETOOLS_THEME=light` or `dark` before starting.
+
+## Screenshots
+
+With sample data.
+
+| Windows 11 style | Windows 10 style |
+|---|---|
+| ![Disk Usage](docs/screenshots/disk-usage.png) | ![Disk Usage, Windows 10 style](docs/screenshots/disk-usage-win10.png) |
+| ![Speed Test, light mode](docs/screenshots/speed-test-light.png) | ![Speed Test, Windows 10 style](docs/screenshots/speed-test-win10.png) |
+| ![Settings, light mode](docs/screenshots/settings.png) | ![Settings, Windows 10 style](docs/screenshots/settings-win10.png) |
+
+<img src="docs/screenshots/task-manager.png" alt="Task Manager" width="380">
 
 ## Adding a module
 

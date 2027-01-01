@@ -59,31 +59,31 @@ namespace SimpleTools.DiskUsage
                 WrapContents = false,
                 AutoScroll = false
             };
-            select = Command("&Select", "\uE8B7", "Choose a drive or folder to analyse");
+            select = Command("&Select", "\uE8B7", "Choose a drive or folder");
             select.Dropdown = true;
             select.Fit();
-            rescan = Command("&Rescan", "\uE72C", "Scan everything again (F5 rescans the selected folder)");
-            stop = Command("S&top", "\uE71A", "Stop scanning");
+            rescan = Command("&Rescan", "\uE72C", "Rescan all (F5 for selected folder)");
+            stop = Command("S&top", "\uE71A", null);
             bar.Controls.Add(new BarSeparator());
             newFolder = Command("", "\uE8F4", "New folder (Ctrl+Shift+N)");
             cut = Command("", "\uE8C6", "Cut (Ctrl+X)");
             copy = Command("", "\uE8C8", "Copy (Ctrl+C)");
             paste = Command("", "\uE77F", "Paste (Ctrl+V)");
             rename = Command("", "\uE8AC", "Rename (F2)");
-            delete = Command("", "\uE74D", "Delete (Del); Shift+Del deletes permanently");
+            delete = Command("", "\uE74D", "Delete (Del), permanently (Shift+Del)");
             bar.Controls.Add(new BarSeparator());
             basisButtons = new[]
             {
-                Command("Size", null, "Sort and compare by size"),
-                Command("Allocated", null, "Sort and compare by space used on disk"),
-                Command("Files", null, "Sort and compare by number of files")
+                Command("Size", null, null),
+                Command("Allocated", null, "Space used on disk"),
+                Command("Files", null, "Number of files")
             };
             basisButtons[0].Checked = true;
             bar.Controls.Add(new BarSeparator());
-            units = Command("Units", "\uE8EF", "Units for sizes");
+            units = Command("Units", "\uE8EF", null);
             units.Dropdown = true;
             units.Fit();
-            expand = Command("Expand", "\uE8FD", "Show more or fewer levels");
+            expand = Command("Expand", "\uE8FD", null);
             expand.Dropdown = true;
             expand.Fit();
 
@@ -266,7 +266,7 @@ namespace SimpleTools.DiskUsage
             catch (Exception) { }
             if (!Directory.Exists(path))
             {
-                MessageBox.Show(this, path + " could not be found.", "Disk Usage", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, path + " not found", "Disk Usage", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             CancelJob();
@@ -511,11 +511,11 @@ namespace SimpleTools.DiskUsage
             else
             {
                 left = Format.Count(root.Files) + " files" + Format.Sep + Format.Count(root.Folders) + " folders";
-                if (lastScanTime > TimeSpan.Zero) left += Format.Sep + "scanned in " + lastScanTime.TotalSeconds.ToString("0.0") + " s";
-                if (root.Incomplete) left += Format.Sep + "stopped early";
+                if (lastScanTime > TimeSpan.Zero) left += Format.Sep + "" + lastScanTime.TotalSeconds.ToString("0.0") + " s";
+                if (root.Incomplete) left += Format.Sep + "stopped";
             }
             long errors = root.Errors;
-            string note = errors > 0 ? Format.Sep.TrimStart() + Format.Count(errors) + (errors == 1 ? " folder" : " folders") + " could not be read" : "";
+            string note = errors > 0 ? Format.Sep.TrimStart() + Format.Count(errors) + (errors == 1 ? " folder" : " folders") + " unreadable" : "";
             string link = errors > 0 && !Elevated ? "Restart as administrator" : "";
             status.Set(left, note, link, SelectionSummary());
         }
@@ -528,7 +528,7 @@ namespace SimpleTools.DiskUsage
             var set = new HashSet<Node>(sel);
             long total = sel.Where(n => { for (Node p = n.Parent; p != null; p = p.Parent) if (set.Contains(p)) return false; return true; })
                             .Sum(n => n.Size);
-            return (sel.Count == 1 ? sel[0].Name : sel.Count + " items selected") + Format.Sep + Format.Size(total, grid.Unit);
+            return (sel.Count == 1 ? sel[0].Name : sel.Count + " items") + Format.Sep + Format.Size(total, grid.Unit);
         }
     }
 }

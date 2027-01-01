@@ -41,7 +41,7 @@ namespace SimpleTools.TaskManager
             list = new AppListBox(scale) { Dock = DockStyle.Fill, AccessibleName = "Open apps" };
             empty = new Label
             {
-                Text = "There are no running apps",
+                Text = "No open apps",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleCenter,
                 ForeColor = Color.DimGray,
@@ -206,7 +206,7 @@ namespace SimpleTools.TaskManager
             AppEntry app = Selected;
             if (app == null) return;
             if (app.CloseOnly) { CloseSelected(); return; }
-            if (module.ConfirmEnd.Value && MessageBox.Show(this, "End " + app.Name + "? Unsaved work will be lost.", "End task",
+            if (module.ConfirmEnd.Value && MessageBox.Show(this, "End " + app.Name + "? Unsaved work will be lost", "End task",
                     MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
             try
             {
@@ -231,12 +231,11 @@ namespace SimpleTools.TaskManager
             if (new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
                     .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
             {
-                MessageBox.Show(this, "Windows denied access to " + app.Name + ".", "Unable to end task",
+                MessageBox.Show(this, "Access denied to " + app.Name, "Unable to end task",
                                 MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            if (MessageBox.Show(this, app.Name + " is running with higher privileges.\n\n" +
-                    "Restart Simple Tools as administrator?", "Unable to end task",
+            if (MessageBox.Show(this, app.Name + " needs administrator rights. Restart Simple Tools as administrator?", "Unable to end task",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             module.Host.RestartAsAdministrator(module.Open);
         }

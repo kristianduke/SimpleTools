@@ -8,14 +8,17 @@ A small tray app that hosts tools ("modules"):
   Right-clicking shows the Explorer context menu, and cut, copy, paste, rename, delete, new folder and drag and drop
   work as in Explorer. When run as administrator it can also list folders whose permissions would hide them.
   It follows the light/dark setting and accent colour, in the Windows 11 style (Windows 10 style on Windows 10).
+- **Speed Test** (Ctrl+Alt+N) measures download, upload, ping and jitter, shows the Wi-Fi band and signal, and keeps
+  a history. It uses Cloudflare or M-Lab (the test behind Google's). M-Lab publishes results with the IP address, so the
+  app asks first. Services are in `src/Modules/SpeedTest/Providers.cs`.
 
 - Build: run `build.cmd` (uses the C# compiler included in Windows; the language level is C# 5).
 - Build the installer: run `build-installer.cmd`, which creates `dist\SimpleTools-Setup-<version>.exe`.
   It needs Inno Setup 6: `winget install JRSoftware.InnoSetup` (a copy in `tools\InnoSetup` is used first if present).
 - Settings and log: `%APPDATA%\SimpleTools`
 - To try things without touching your own settings: `SimpleTools.exe --data some\folder`
-- The settings window and Disk Usage share the styling in `src/Ui` (Windows 11 look, or the Windows 10 look on Windows 10).
-  To preview another look, set `SIMPLETOOLS_STYLE=win10` or `win11` and `SIMPLETOOLS_THEME=light` or `dark` before starting.
+- The settings window, Disk Usage and Speed Test share the styling in `src/Ui`. It follows the Windows version unless
+  Settings > General > Window style says otherwise. To preview a look without changing settings, set `SIMPLETOOLS_STYLE=win10` or `win11` and `SIMPLETOOLS_THEME=light` or `dark` before starting.
 
 ## Adding a module
 

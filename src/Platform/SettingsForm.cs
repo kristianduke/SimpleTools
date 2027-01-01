@@ -45,7 +45,7 @@ namespace SimpleTools
             nav.SelectedIndexChanged += delegate { ShowPage(); };
 
             header = new SideHeader(TrayApp.LoadIcon(new Size(Px(32), Px(32)))) { Dock = DockStyle.Top, Height = Px(76) };
-            side = new Panel { Dock = DockStyle.Left, Width = Px(Theme.Win11 ? 280 : 260) };
+            side = new Panel { Dock = DockStyle.Left };
             side.Controls.Add(nav);
             side.Controls.Add(header);
             Controls.Add(content);
@@ -73,8 +73,17 @@ namespace SimpleTools
 
         void Rethemed()
         {
+            Control focused = ActiveControl;
+            string name = focused != null && content.Contains(focused) ? focused.AccessibleName : null;
+            int scroll = -content.AutoScrollPosition.Y;
             ApplyTheme();
             ShowPage();
+            // The page was rebuilt: return to the same place and control.
+            content.AutoScrollPosition = new Point(0, scroll);
+            if (name == null) return;
+            foreach (Control row in content.Controls)
+                foreach (Control editor in row.Controls)
+                    if (editor.AccessibleName == name) { ActiveControl = editor; return; }
         }
 
         void ApplyTheme()
@@ -83,6 +92,7 @@ namespace SimpleTools
             // Windows 11: one background with cards on it. Windows 10: a tinted navigation pane next to a plain page.
             BackColor = t.Window;
             side.BackColor = t.Window;
+            side.Width = Px(Theme.Win11 ? 280 : 260);
             content.BackColor = Theme.Win11 ? t.Window : t.Surface;
             nav.BackColor = side.BackColor;
             nav.ItemHeight = Px(Theme.Win11 ? 40 : 44);
@@ -158,13 +168,13 @@ namespace SimpleTools
             SettingRow status = AddRow("Version " + Updater.Current, "", update);
             Action refresh = delegate { update.Text = app.Updater.Installed == null ? "Check for updates" : "Restart now"; };
             refresh();
-            if (app.Updater.Installed != null) status.Detail = "Version " + app.Updater.Installed + " is ready. Restart to use it.";
+            if (app.Updater.Installed != null) status.Detail = "Version " + app.Updater.Installed + " ready";
             update.Click += async delegate
             {
                 if (app.Updater.Installed != null) { app.Restart(false, null); return; }
                 update.Enabled = false;
                 status.DetailColor = Color.Empty;
-                status.Detail = "Checking...";
+                status.Detail = "Checking";
                 string result;
                 bool failed = false;
                 try { result = await app.Updater.UpdateAsync(app.General.UpdateRepository.Value); }
@@ -178,7 +188,7 @@ namespace SimpleTools
 
             FluentButton folder = FluentButton.Push("Open folder");
             folder.Click += delegate { using (Process.Start("explorer.exe", "\"" + Profile.Folder + "\"")) { } };
-            AddRow("Settings folder", "Contains settings.json and the log. Exit Simple Tools before editing.", folder);
+            AddRow("Settings folder", "Exit the app before editing files", folder);
         }
 
         void BuildModule(ToolModule module)
@@ -193,7 +203,7 @@ namespace SimpleTools
             enabled.CheckedChanged += delegate
             {
                 bool ok = app.Modules.SetEnabled(module, enabled.Checked);
-                status.Detail = ok ? "" : "The module could not be started. See log.txt for details.";
+                status.Detail = ok ? "" : "Could not start, see log.txt";
             };
 
             if (module.Actions.Count > 0) AddHeading("Shortcuts");
@@ -211,7 +221,7 @@ namespace SimpleTools
             SettingRow status = AddRow(action.Name, "", input);
             Action refresh = delegate
             {
-                status.Detail = action.HotkeyError ?? "Click the box and press the keys. Backspace removes the shortcut.";
+                status.Detail = action.HotkeyError ?? "Backspace to remove";
                 status.DetailColor = action.HotkeyError == null ? Color.Empty : Theme.Current.Danger;
             };
             refresh();
@@ -564,7 +574,7 @@ namespace SimpleTools
 
         void ShowCurrent() { Text = hotkey.IsNone ? "None" : hotkey.ToString(); }
 
-        protected override void OnEnter(EventArgs e) { base.OnEnter(e); Text = "Press keys..."; }
+        protected override void OnEnter(EventArgs e) { base.OnEnter(e); Text = "Press keys"; }
         protected override void OnLeave(EventArgs e) { base.OnLeave(e); ShowCurrent(); }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)

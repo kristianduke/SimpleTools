@@ -34,6 +34,7 @@ namespace SimpleTools
             Modules = new ModuleManager(this, Store); // before General, which offers their actions as choices
             General = new GeneralSettings(Modules.Modules);
             Store.Bind(General.All, "general");
+            Theme.SetStyle(General.Style.Value);
             object api;
             Store.Section("general").TryGetValue("updateApi", out api);
             Updater = new Updater(api as string);
@@ -48,8 +49,11 @@ namespace SimpleTools
                 Visible = true
             };
             tray.ContextMenuStrip.Items.Add("Settings"); // an empty menu would never raise Opening
-            tray.ContextMenuStrip.HandleCreated += delegate { Theme.RoundPopup(tray.ContextMenuStrip.Handle); };
-            tray.ContextMenuStrip.Opening += delegate { BuildMenu(); };
+            tray.ContextMenuStrip.Opening += delegate
+            {
+                BuildMenu();
+                Theme.RoundPopup(tray.ContextMenuStrip.Handle); // each time, because the style can change
+            };
             tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) TrayClicked(); };
 
             Startup.Apply(General.RunAtStartup.Value);
@@ -58,7 +62,7 @@ namespace SimpleTools
             Modules.StartEnabled();
             List<string> taken = Modules.Modules.SelectMany(m => m.Actions).Where(a => a.HotkeyError != null)
                                         .Select(a => a.Hotkey + " (" + a.Name + ")").ToList();
-            if (taken.Count > 0) Notify("Shortcut not available", string.Join("\n", taken) + "\nChoose another one in Settings.");
+            if (taken.Count > 0) Notify("Shortcut not available", string.Join("\n", taken));
             else if (Modules.Errors.Count > 0) Notify("Module problem", Modules.Errors[0]);
 
             updateTimer.Tick += delegate
@@ -69,6 +73,8 @@ namespace SimpleTools
             updateTimer.Start();
 
             SynchronizationContext ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+            // Afterwards, because it rebuilds the settings page that is still handling the choice.
+            General.Style.Changed += delegate { ui.Post(delegate { Theme.SetStyle(General.Style.Value); }, null); };
             showWait = ThreadPool.RegisterWaitForSingleObject(showSettings,
                 delegate { ui.Post(delegate { ShowSettings(); }, null); }, null, Timeout.Infinite, false);
             exitWait = ThreadPool.RegisterWaitForSingleObject(exitRequest,
@@ -99,7 +105,7 @@ namespace SimpleTools
             }
             if (items.Count > 0) items.Add(new ToolStripSeparator());
             if (Updater.Installed != null)
-                items.Add("Restart to finish updating", null, delegate { Restart(false, null); });
+                items.Add("Restart to update", null, delegate { Restart(false, null); });
             items.Add("Settings", null, delegate { ShowSettings(); });
             items.Add("Exit", null, delegate { ExitThread(); });
             Theme.StyleMenu(tray.ContextMenuStrip); // follows light/dark mode, like the windows
@@ -138,7 +144,7 @@ namespace SimpleTools
                 // Never close a window the user is looking at; the next start uses the new version anyway.
                 if (!Application.OpenForms.Cast<Form>().Any(f => f.Visible)) Restart(false, null);
                 else if (!wasInstalled)
-                    Notify("Update installed", "Version " + Updater.Installed + " will be used after the next restart.");
+                    Notify("Update installed", "Restart to use version " + Updater.Installed);
             }
             catch (Exception ex) { Log.Write("Update failed: " + ex.Message); } // offline is normal; try again tomorrow
         }

@@ -13,18 +13,20 @@ namespace SimpleTools.Ui
     sealed class Theme : IDisposable
     {
         /// <summary>
-        /// Windows 11 style, from the real build number. SIMPLETOOLS_STYLE=win10 or win11 overrides it, and
-        /// SIMPLETOOLS_THEME=light or dark overrides the colour mode, so every look can be checked on one machine.
+        /// Whether to use the Windows 11 look: as chosen in the settings, otherwise from the real build number.
+        /// SIMPLETOOLS_STYLE=win10 or win11 overrides both, and SIMPLETOOLS_THEME=light or dark overrides the
+        /// colour mode, so every look can be checked on one machine.
         /// </summary>
-        public static readonly bool Win11 = ChooseStyle();
+        public static bool Win11 { get; private set; }
         public static readonly float Scale;
         static Theme current;
 
-        /// <summary>Raised on the UI thread after the system theme or accent colour changed.</summary>
+        /// <summary>Raised on the UI thread after the style, the system theme or the accent colour changed.</summary>
         public static event EventHandler Changed;
 
         static Theme()
         {
+            Win11 = ChooseStyle(null);
             using (var g = Graphics.FromHwnd(IntPtr.Zero)) Scale = g.DpiX / 96f;
             SystemEvents.UserPreferenceChanged += delegate(object s, UserPreferenceChangedEventArgs e)
             {
@@ -32,16 +34,30 @@ namespace SimpleTools.Ui
                     e.Category != UserPreferenceCategory.VisualStyle) return;
                 Theme fresh = new Theme();
                 if (current != null && fresh.Same(current)) { fresh.Dispose(); return; }
-                Theme old = current;
-                current = fresh;
-                if (Changed != null) Changed(null, EventArgs.Empty);
-                if (old != null) old.Dispose();
+                Replace(fresh);
             };
         }
 
-        static bool ChooseStyle()
+        static void Replace(Theme fresh)
         {
-            string forced = (Environment.GetEnvironmentVariable("SIMPLETOOLS_STYLE") ?? "").Trim().ToLowerInvariant();
+            Theme old = current;
+            current = fresh;
+            if (Changed != null) Changed(null, EventArgs.Empty);
+            if (old != null) old.Dispose();
+        }
+
+        /// <summary>Switches every open window to "win10" or "win11"; anything else follows the Windows version.</summary>
+        public static void SetStyle(string style)
+        {
+            bool win11 = ChooseStyle(style);
+            if (win11 == Win11) return;
+            Win11 = win11;
+            if (current != null) Replace(new Theme());
+        }
+
+        static bool ChooseStyle(string chosen)
+        {
+            string forced = (Environment.GetEnvironmentVariable("SIMPLETOOLS_STYLE") ?? chosen ?? "").Trim().ToLowerInvariant();
             if (forced == "win10") return false;
             if (forced == "win11") return true;
             return UiNative.OsBuild() >= 22000;
@@ -248,19 +264,16 @@ namespace SimpleTools.Ui
             int dark = Dark ? 1 : 0;
             if (UiNative.DwmSetWindowAttribute(hwnd, UiNative.DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, 4) != 0)
                 UiNative.DwmSetWindowAttribute(hwnd, UiNative.DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, ref dark, 4);
-            if (Win11)
-            {
-                int color = ColorTranslator.ToWin32(caption);
-                UiNative.DwmSetWindowAttribute(hwnd, UiNative.DWMWA_CAPTION_COLOR, ref color, 4);
-            }
+            // The Windows 10 look has the system's own caption colour. Windows 10 itself ignores this attribute.
+            int color = Win11 ? ColorTranslator.ToWin32(caption) : UiNative.DWMWA_COLOR_DEFAULT;
+            UiNative.DwmSetWindowAttribute(hwnd, UiNative.DWMWA_CAPTION_COLOR, ref color, 4);
             UiNative.AllowDarkMenus(hwnd, Dark);
         }
 
         /// <summary>Windows 11 rounds popup menus only when asked.</summary>
         public static void RoundPopup(IntPtr hwnd)
         {
-            if (!Win11) return;
-            int round = UiNative.DWMWCP_ROUNDSMALL;
+            int round = Win11 ? UiNative.DWMWCP_ROUNDSMALL : UiNative.DWMWCP_DEFAULT;
             UiNative.DwmSetWindowAttribute(hwnd, UiNative.DWMWA_WINDOW_CORNER_PREFERENCE, ref round, 4);
         }
 

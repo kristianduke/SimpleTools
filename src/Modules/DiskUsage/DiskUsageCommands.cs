@@ -131,7 +131,7 @@ namespace SimpleTools.DiskUsage
                 if (root.Parent == null && root.FullPath.Length > 3)
                 {
                     string up = Path.GetDirectoryName(root.FullPath);
-                    if (up != null) Item(menu, "Analyse the folder above", false, () => StartScan(up));
+                    if (up != null) Item(menu, "Analyse parent folder", false, () => StartScan(up));
                 }
                 menu.Items.Add(new ToolStripSeparator());
                 Item(menu, "Start page", false, ShowStartPage);

@@ -37,7 +37,7 @@ namespace SimpleTools
                     registered.Add(id, action);
                 else
                     action.HotkeyError = Marshal.GetLastWin32Error() == PlatformNative.ERROR_HOTKEY_ALREADY_REGISTERED
-                        ? "Already used by another program or action" : "Windows does not allow this shortcut";
+                        ? "Already in use" : "Not allowed by Windows";
             }
         }
 

@@ -10,14 +10,21 @@ namespace SimpleTools
         public const string OpenSettings = "settings";
 
         public readonly BoolSetting RunAtStartup = new BoolSetting("runAtStartup", "Start with Windows",
-            "Start in the tray when you sign in.", true);
+            "", true);
         public readonly BoolSetting Notifications = new BoolSetting("notifications", "Show notifications",
-            "For example when a shortcut is already taken or an update is installed.", true);
+            "", true);
         public readonly ChoiceSetting TrayClick;
+        public readonly ChoiceSetting Style = new ChoiceSetting("style", "Window style",
+            "", "system", new[]
+            {
+                new KeyValuePair<string, string>("system", "Follow Windows"),
+                new KeyValuePair<string, string>("win11", "Windows 11"),
+                new KeyValuePair<string, string>("win10", "Windows 10")
+            });
         public readonly BoolSetting AutoUpdate = new BoolSetting("autoUpdate", "Update automatically",
-            "Check once a day and install new versions in the background.", true);
+            "Checks once a day", true);
         public readonly TextSetting UpdateRepository = new TextSetting("updateRepository", "Update source",
-            "GitHub repository to get releases from, as owner/name. Empty turns updates off.", DefaultUpdateRepository);
+            "GitHub owner/name, empty for none", DefaultUpdateRepository);
 
         public GeneralSettings(IEnumerable<ToolModule> modules)
         {
@@ -29,12 +36,12 @@ namespace SimpleTools
                                     .Select(a => new KeyValuePair<string, string>(a.FullId, a.Name)));
             string initial = options.Any(o => o.Key == "task-manager.open") ? "task-manager.open" : OpenSettings;
             TrayClick = new ChoiceSetting("trayClick", "Tray icon click",
-                "What a left click on the tray icon does.", initial, options);
+                "", initial, options);
         }
 
         public IEnumerable<Setting> All
         {
-            get { return new Setting[] { RunAtStartup, Notifications, TrayClick, AutoUpdate, UpdateRepository }; }
+            get { return new Setting[] { RunAtStartup, Notifications, Style, TrayClick, AutoUpdate, UpdateRepository }; }
         }
     }
 }

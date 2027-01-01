@@ -68,43 +68,43 @@ namespace SimpleTools
         /// <summary>Installs a newer version if there is one. Returns a status text; throws UpdateException.</summary>
         public async Task<string> UpdateAsync(string repository)
         {
-            if (Installed != null) return "Version " + Installed + " is ready. Restart to use it.";
-            if (string.IsNullOrWhiteSpace(repository)) return "No update source is set.";
-            if (busy) return "Already checking for updates.";
+            if (Installed != null) return "Version " + Installed + " ready";
+            if (string.IsNullOrWhiteSpace(repository)) return "No update source";
+            if (busy) return "Already checking";
             busy = true;
             try
             {
                 Version version = await Task.Run(() => DownloadAndInstall(repository.Trim()));
-                if (version == null) return "You have the latest version.";
+                if (version == null) return "Up to date";
                 Installed = version;
                 Log.Write("Installed version " + version);
-                return "Version " + version + " is ready. Restart to use it.";
+                return "Version " + version + " ready";
             }
             catch (WebException ex)
             {
                 var response = ex.Response as HttpWebResponse;
                 bool missing = response != null && response.StatusCode == HttpStatusCode.NotFound;
-                throw new UpdateException(missing ? "No releases found at " + repository + "." : "Could not download: " + ex.Message, ex);
+                throw new UpdateException(missing ? "No releases at " + repository : "Could not download: " + ex.Message, ex);
             }
-            catch (UnauthorizedAccessException ex) { throw new UpdateException("The program folder is not writable.", ex); }
+            catch (UnauthorizedAccessException ex) { throw new UpdateException("Program folder is not writable", ex); }
             catch (IOException ex) { throw new UpdateException("Could not install: " + ex.Message, ex); }
             finally { busy = false; }
         }
 
         Version DownloadAndInstall(string repository)
         {
-            if (!Regex.IsMatch(repository, @"^[\w.-]+/[\w.-]+$")) throw new UpdateException("The update source must look like owner/name.");
+            if (!Regex.IsMatch(repository, @"^[\w.-]+/[\w.-]+$")) throw new UpdateException("Update source must be owner/name");
 
             Dictionary<string, object> release;
             using (WebClient web = CreateClient())
             {
                 string json = web.DownloadString(RequireSecure(api + "/repos/" + repository + "/releases/latest"));
                 try { release = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(json) as Dictionary<string, object>; }
-                catch (ArgumentException ex) { throw new UpdateException("The update source sent an unreadable answer.", ex); }
+                catch (ArgumentException ex) { throw new UpdateException("Unreadable answer from update source", ex); }
             }
             Version version;
             if (!Version.TryParse((Text(release, "tag_name") ?? "").TrimStart('v', 'V'), out version))
-                throw new UpdateException("The latest release has no version number as its tag.");
+                throw new UpdateException("Latest release has no version tag");
             version = Normalize(version);
             if (version <= Current) return null;
 
@@ -112,9 +112,9 @@ namespace SimpleTools
             release.TryGetValue("assets", out assets);
             Dictionary<string, object> asset = (assets as object[] ?? new object[0]).OfType<Dictionary<string, object>>()
                 .FirstOrDefault(a => AssetName.Equals(Text(a, "name"), StringComparison.OrdinalIgnoreCase));
-            if (asset == null) throw new UpdateException("Release " + version + " has no " + AssetName + ".");
+            if (asset == null) throw new UpdateException("Release " + version + " has no " + AssetName);
             string digest = Text(asset, "digest") ?? "";
-            if (!digest.StartsWith("sha256:")) throw new UpdateException("Release " + version + " has no checksum.");
+            if (!digest.StartsWith("sha256:")) throw new UpdateException("Release " + version + " has no checksum");
 
             string download = exe + ".new";
             try
@@ -138,14 +138,14 @@ namespace SimpleTools
             {
                 string actual = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
                 if (!actual.Equals(expectedHash, StringComparison.OrdinalIgnoreCase))
-                    throw new UpdateException("The download is damaged: its checksum does not match.");
+                    throw new UpdateException("Download is damaged");
             }
             AssemblyName name;
             try { name = AssemblyName.GetAssemblyName(file); }
-            catch (BadImageFormatException ex) { throw new UpdateException("The download is not a valid program.", ex); }
+            catch (BadImageFormatException ex) { throw new UpdateException("Download is not a valid program", ex); }
             // A build whose version was not raised would otherwise be reinstalled every day.
             if (name.Name != Assembly.GetExecutingAssembly().GetName().Name || Normalize(name.Version) != version)
-                throw new UpdateException("The program in release " + version + " is actually " + name.Name + " " + Normalize(name.Version) + ".");
+                throw new UpdateException("The program in release " + version + " is actually " + name.Name + " " + Normalize(name.Version));
         }
 
         void Swap(string download)
@@ -173,7 +173,7 @@ namespace SimpleTools
         {
             Uri uri;
             if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || !(uri.Scheme == Uri.UriSchemeHttps || uri.IsLoopback))
-                throw new UpdateException("The update source is not a secure address.");
+                throw new UpdateException("Update source is not secure");
             return uri;
         }
 

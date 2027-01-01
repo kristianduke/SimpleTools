@@ -17,14 +17,14 @@ namespace SimpleTools.DiskUsage
         public override string Glyph { get { return "\uEDA2"; } } // hard drive
         public override string Description
         {
-            get { return "Shows which folders and files take up space on a drive, largest first, and lets you clean them up."; }
+            get { return "Shows what takes up space on a drive"; }
         }
 
         public DiskUsageModule()
         {
             Open = AddAction("open", "Disk Usage", "Ctrl+Alt+D", Show);
             Threads = AddSetting(new NumberSetting("threads", "Scan threads",
-                "How many folders are read at the same time. 0 picks a number based on your processor.", 0, 0, 64));
+                "0 for automatic", 0, 0, 64));
         }
 
         public override void Stop()

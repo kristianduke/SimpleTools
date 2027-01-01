@@ -51,7 +51,7 @@ namespace SimpleTools.DiskUsage
         {
             if (newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
             {
-                MessageBox.Show(owner, "A file name can't contain any of the following characters:\n\\ / : * ? \" < > |",
+                MessageBox.Show(owner, "Not allowed in a name:\n\\ / : * ? \" < > |",
                                 "Rename", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return false;
             }
@@ -137,7 +137,7 @@ namespace SimpleTools.DiskUsage
                 uint options;
                 dialog.GetOptions(out options);
                 dialog.SetOptions(options | Native.FOS_PICKFOLDERS | Native.FOS_FORCEFILESYSTEM | Native.FOS_PATHMUSTEXIST);
-                dialog.SetTitle("Choose a folder to analyse");
+                dialog.SetTitle("Choose a folder");
                 if (dialog.Show(owner.Handle) != 0) return null;
                 Native.IShellItem item;
                 dialog.GetResult(out item);

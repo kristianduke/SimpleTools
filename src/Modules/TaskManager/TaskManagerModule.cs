@@ -12,17 +12,17 @@ namespace SimpleTools.TaskManager
 
         public override string Id { get { return "task-manager"; } }
         public override string Name { get { return "Task Manager"; } }
-        public override string Description { get { return "Lists only apps with open windows and ends them."; } }
+        public override string Description { get { return "Lists and ends open apps"; } }
 
         public TaskManagerModule()
         {
             Open = AddAction("open", "Task Manager", "Ctrl+Alt+T", Toggle);
             AlwaysOnTop = AddSetting(new BoolSetting("alwaysOnTop", "Always on top",
-                "Keep the task manager above other windows.", false));
+                "", false));
             ConfirmEnd = AddSetting(new BoolSetting("confirmEnd", "Ask before ending a task",
-                "Ending a task discards unsaved work in that app.", false));
+                "Ending a task discards unsaved work", false));
             RefreshSeconds = AddSetting(new NumberSetting("refreshSeconds", "Refresh interval",
-                "Seconds between updates of the list.", 1, 1, 60));
+                "Seconds", 1, 1, 60));
         }
 
         public override void Stop()

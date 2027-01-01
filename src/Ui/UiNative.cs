@@ -26,7 +26,8 @@ namespace SimpleTools.Ui
         }
 
         public const int DWMWA_USE_IMMERSIVE_DARK_MODE_OLD = 19, DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
-        public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWA_CAPTION_COLOR = 35, DWMWCP_ROUNDSMALL = 3;
+        public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWA_CAPTION_COLOR = 35, DWMWCP_DEFAULT = 0, DWMWCP_ROUNDSMALL = 3;
+        public const int DWMWA_COLOR_DEFAULT = -1;
 
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
         [DllImport("dwmapi.dll")] public static extern int DwmGetColorizationColor(out uint color, out bool opaque);

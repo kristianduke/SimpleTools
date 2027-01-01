@@ -356,6 +356,29 @@ namespace SimpleTools
         }
 
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); SetHot(-1); }
+
+        /// <summary>Draws each item in memory first, so a half-drawn one is never visible.</summary>
+        protected override void OnDrawItem(DrawItemEventArgs e)
+        {
+            if (e.Bounds.Width <= 0 || e.Bounds.Height <= 0) return;
+            using (var image = new Bitmap(e.Bounds.Width, e.Bounds.Height, e.Graphics))
+            {
+                using (Graphics g = Graphics.FromImage(image))
+                    base.OnDrawItem(new DrawItemEventArgs(g, e.Font, new Rectangle(Point.Empty, e.Bounds.Size), e.Index, e.State));
+                e.Graphics.DrawImageUnscaled(image, e.Bounds.Location);
+            }
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            const int WM_ERASEBKGND = 0x14;
+            if (m.Msg != WM_ERASEBKGND) { base.WndProc(ref m); return; }
+            // Items fill their own background; erasing it first would make them flicker.
+            int used = Items.Count == 0 ? 0 : Math.Max(0, GetItemRectangle(Items.Count - 1).Bottom);
+            using (Graphics g = Graphics.FromHdc(m.WParam))
+            using (var brush = new SolidBrush(BackColor)) g.FillRectangle(brush, 0, used, Width, Math.Max(0, Height - used));
+            m.Result = (IntPtr)1;
+        }
     }
 
     /// <summary>The app's icon, name and version above the page list.</summary>
